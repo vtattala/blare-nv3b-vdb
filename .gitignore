@@ -1,0 +1,12 @@
+# Scientific inputs / generated volumes
+nv3b*
+*.vox
+*.vdb
+*_output*/
+# Local Python environments / caches
+.venv/
+env/
+__pycache__/
+*.py[cod]
+# Local files
+.DS_Store

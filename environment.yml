@@ -1,0 +1,8 @@
+name: blare-vdb
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - openvdb=12.1.1
