@@ -2,24 +2,90 @@
 
 An independent, experimental converter for ASCII T3D NV3B heliospheric tomography volumes. It runs on Linux using a user-local Python/OpenVDB environment; Docker, Podman and administrator privileges are not required.
 
-## Quick start
+## Quick start on Blare
 
-Place `blare_convert.sh` and an authorized NV3B input file in a working directory on Blare.
+**Only one repository file is required: [`blare_convert.sh`](blare_convert.sh).** You also need the NV3B input file you want to convert.
+
+### 1. Upload the files
+
+Download `blare_convert.sh` from this repository. Using Bitvise SFTP, upload the script and your authorized NV3B input file to `/home/vtattala/scripts/` (or a working directory under your own home directory).
+
+### 2. Open a terminal and navigate to the directory
+
+```bash
+cd /home/vtattala/scripts
+ls -lh
+```
+
+### 3. Give the script execution permission
 
 ```bash
 chmod +x blare_convert.sh
-bash blare_convert.sh /path/to/nv3b2303.1162_00001 65
 ```
 
-The first invocation will install missing dependencies into `~/.local/share/blare-vdb` using Micromamba and conda-forge. This requires network access and permission to install dependencies in your own account. Later invocations reuse the environment.
+This only needs to be done once for that copy of the script.
 
-Arguments:
+### 4. Run the conversion
 
-- Input path (default: `nv3b2303.1162_00001`).
-- Odd Cartesian grid resolution from 33 to 257 (default: 129). Use 65 for a quick test.
-- Mode: `full` (default) or `vox-only`.
+```bash
+bash blare_convert.sh nv3b2303.1162_00001 129
+```
 
-The output directory is created beneath the current working directory. Existing output directories are not overwritten. It contains a custom ASCII `.vox` file and, in full mode, a `.vdb` file.
+Replace `nv3b2303.1162_00001` with the filename or path of any compatible ASCII T3D NV3B input. Quote paths containing spaces.
+
+| Resolution | Purpose |
+|---|---|
+| 65 | Quick test; confirmed working on Blare |
+| 129 | Standard Cartesian sampling (default) |
+| 257 | Finer Cartesian sampling; more memory, time and disk space |
+
+The resolution must be an odd integer from 33 through 257. Higher resolution does not add scientific information beyond the source tomography.
+
+The first invocation installs missing dependencies in `~/.local/share/blare-vdb` using Micromamba and conda-forge, if necessary. This requires network access and permission to install dependencies in your own account. Subsequent invocations reuse the compatible environment. Dependencies were already installed successfully on Blare during the initial test.
+
+### 5. Retrieve your output files
+
+On success the script prints the generated VDB path. For the example above:
+
+```text
+nv3b2303.1162_00001_output/
+├── nv3b2303.1162_00001.vox
+└── nv3b2303.1162_00001.vdb
+```
+
+Use Bitvise SFTP to download the `.vdb` file and, if needed, the intermediate `.vox` file. Output folders are created in the current working directory; repeat runs append a timestamp if that folder already exists.
+
+## Convert multiple NV3B files
+
+Run the following in Bash from a directory containing your NV3B inputs and the script:
+
+```bash
+shopt -s nullglob
+for f in nv3b*; do
+    [[ -f "$f" ]] || continue
+    case "$f" in *.vox|*.vdb) continue ;; esac
+    bash blare_convert.sh "$f" 129 || break
+done
+```
+
+Each input is converted individually; generated VOX/VDB files and output directories are skipped, and the loop stops on the first error. Only keep compatible NV3B input files matching this pattern in the working directory.
+
+### Optional: Generate VOX only
+
+```bash
+bash blare_convert.sh nv3b2303.1162_00001 65 vox-only
+```
+
+## Repository files
+
+| File | Purpose | Required for normal conversion? |
+|---|---|---|
+| `blare_convert.sh` | Complete conversion pipeline including embedded Python | Yes |
+| `environment.yml` | Optional manual Conda environment configuration | No |
+| `docs/FORMAT.md` | Input and intermediate file specifications | No |
+| `docs/VALIDATION.md` | Test results and scientific validation notes | No |
+| `docs/legacy_probe.sh` | Original diagnostic/wrapper, retained for reference | No |
+| `tests/smoke_test.sh` | Synthetic-data smoke test | No |
 
 ## Pipeline
 
